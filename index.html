@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Курьер Аналитика • Delivery Stats</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root {
+  --primary: #3B82F6;
+  --primary-dark: #2563EB;
+  --secondary: #10B981;
+  --danger: #EF4444;
+  --warning: #F59E0B;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-700: #374151;
+  --gray-900: #111827;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f8fafc;
+  color: var(--gray-900);
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* Шапка */
+.header {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 24px;
+}
+
+.user-info h1 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.user-info .subtitle {
+  color: var(--gray-700);
+  font-size: 14px;
+}
+
+/* Карточки статистики */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.stat-card .value {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--gray-900);
+}
+
+.stat-card .label {
+  font-size: 14px;
+  color: var(--gray-700);
+  margin-bottom: 8px;
+}
+
+.stat-card .change {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.change.positive {
+  color: var(--secondary);
+}
+
+.change.negative {
+  color: var(--danger);
+}
+
+/* Прогресс-бар */
+.progress-bar {
+  height: 6px;
+  background: var(--gray-200);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Секции */
+.section {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* График */
+.chart-container {
+  height: 200px;
+  position: relative;
+  margin: 20px 0;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  height: 150px;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.chart-bar {
+  flex: 1;
+  background: var(--primary);
+  border-radius: 6px 6px 0 0;
+  min-height: 20px;
+  position: relative;
+  transition: height 0.3s ease;
+}
+
+.chart-bar:hover {
+  opacity: 0.8;
+}
+
+.chart-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--gray-700);
+}
+
+/* Список заказов */
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: var(--gray-100);
+  border-radius: 12px;
+  border-left: 4px solid var(--primary);
+}
+
+.order-item.completed {
+  border-left-color: var(--secondary);
+}
+
+.order-item.late {
+  border-left-color: var(--danger);
+}
+
+.order-info h4 {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.order-info .time {
+  font-size: 14px;
+  color: var(--gray-700);
+}
+
+.order-status {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--gray-200);
+}
+
+.order-status.completed {
+  background: #D1FAE5;
+  color: var(--secondary);
+}
+
+.order-status.late {
+  background: #FEE2E2;
+  color: var(--danger);
+}
+
+/* Кнопки */
+.btn {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-secondary {
+  background: var(--gray-100);
+  color: var(--gray-900);
+}
+
+.btn-secondary:hover {
+  background: var(--gray-200);
+}
+
+/* Модальное окно */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-header h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--gray-700);
+}
+
+/* Адаптивность */
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .header {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .chart {
+    gap: 8px;
+    padding: 0 10px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Шапка профиля -->
+  <header class="header">
+    <div class="avatar" id="userAvatar">К</div>
+    <div class="user-info">
+      <h1 id="userName">Курьер</h1>
+      <div class="subtitle">
+        <span id="currentShift">Смена: 6ч 45м</span> • 
+        <span id="deliveryCount">12 доставок</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="shiftProgress" style="width: 75%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основная статистика -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="value" id="totalEarnings">4 850 ₽</div>
+      <div class="label">Заработок за смену</div>
+      <div class="change positive">
+        <i class="fas fa-arrow-up"></i>
+        <span>+12% к вчера</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="value" id="avgTime">24 мин</div>
+      <div class="label">Среднее время доставки</div>
+      <div class="change negative">
+        <i class="fas fa-arrow-down"></i>
+        <span>-3 мин к среднему</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="value" id="completedOrders">12</div>
+      <div class="label">Выполнено заказов</div>
+      <div class="change positive">
+        <i class="fas fa-arrow-up"></i>
+        <span>+2 к плану</span>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="value" id="rating">4.8</div>
+      <div class="label">Рейтинг</div>
+      <div class="change positive">
+        <i class="fas fa-star"></i>
+        <span>15 отзывов</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- График активности -->
+  <section class="section">
+    <h2 class="section-title">
+      <i class="fas fa-chart-line"></i>
+      Активность по часам
+    </h2>
+    <div class="chart-container">
+      <div class="chart" id="activityChart">
+        <!-- Динамически генерируемые столбцы -->
+      </div>
+      <div class="chart-labels" id="chartLabels"></div>
+    </div>
+  </section>
+
+  <!-- Последние заказы -->
+  <section class="section">
+    <h2 class="section-title">
+      <i class="fas fa-clipboard-list"></i>
+      Последние заказы
+    </h2>
+    <div class="order-list" id="recentOrders">
+      <!-- Динамически генерируемые заказы -->
+    </div>
+  </section>
+
+  <!-- Цели и мотивация -->
+  <section class="section">
+    <h2 class="section-title">
+      <i class="fas fa-bullseye"></i>
+      Цели на сегодня
+    </h2>
+    <div class="goals-list" id="dailyGoals">
+      <!-- Динамически генерируемые цели -->
+    </div>
+  </section>
+
+  <!-- Кнопки действий -->
+  <div style="display: flex; gap: 12px; margin: 20px 0;">
+    <button class="btn btn-primary" onclick="startNewDelivery()">
+      <i class="fas fa-play-circle"></i>
+      Начать доставку
+    </button>
+    <button class="btn btn-secondary" onclick="showAnalytics()">
+      <i class="fas fa-chart-bar"></i>
+      Аналитика
+    </button>
+  </div>
+
+  <!-- Кнопка окончания смены -->
+  <button class="btn btn-secondary" onclick="endShift()" style="background: #FEF3C7; color: #92400E;">
+    <i class="fas fa-flag-checkered"></i>
+    Завершить смену
+  </button>
+</div>
+
+<!-- Модальное окно начала доставки -->
+<div class="modal" id="deliveryModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Новая доставка</h3>
+      <button class="close-modal" onclick="closeDeliveryModal()">&times;</button>
+    </div>
+    
+    <div id="deliveryInfo">
+      <p>Загрузка информации о заказе...</p>
+    </div>
+    
+    <div style="display: flex; gap: 12px; margin-top: 24px;">
+      <button class="btn btn-primary" onclick="acceptDelivery()" style="flex: 1;">
+        <i class="fas fa-check"></i>
+        Принять заказ
+      </button>
+      <button class="btn btn-secondary" onclick="closeDeliveryModal()" style="flex: 1;">
+        <i class="fas fa-times"></i>
+        Отклонить
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно аналитики -->
+<div class="modal" id="analyticsModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Детальная аналитика</h3>
+      <button class="close-modal" onclick="closeAnalyticsModal()">&times;</button>
+    </div>
+    
+    <div id="analyticsContent">
+      <!-- Контент аналитики -->
+    </div>
+  </div>
+</div>
+
+<script>
+// Инициализация Telegram Web App
+const tg = Telegram.WebApp;
+tg.expand();
+tg.setHeaderColor('#3B82F6');
+tg.setBackgroundColor('#f8fafc');
+
+// Данные пользователя
+const user = {
+  id: tg.initDataUnsafe?.user?.id || "local",
+  firstName: tg.initDataUnsafe?.user?.first_name || "Курьер",
+  lastName: tg.initDataUnsafe?.user?.last_name || "",
+  username: tg.initDataUnsafe?.user?.username || ""
+};
+
+// Модель данных курьера
+const courierData = {
+  // Текущая смена
+  currentShift: {
+    startTime: new Date(Date.now() - 6.75 * 60 * 60 * 1000), // 6 часов 45 минут назад
+    earnings: 4850,
+    completedOrders: 12,
+    activeDelivery: null
+  },
+  
+  // Статистика
+  statistics: {
+    totalDeliveries: 342,
+    totalEarnings: 156800,
+    averageRating: 4.8,
+    averageDeliveryTime: 27, // минуты
+    onTimePercentage: 92, // %
+    completedToday: 12,
+    plan: 10
+  },
+  
+  // История заказов
+  recentOrders: [
+    {
+      id: "#2894",
+      address: "ул. Ленина, 15, кв. 42",
+      restaurant: "Суши Wok",
+      time: "24 мин",
+      status: "completed",
+      earnings: 420,
+      timestamp: new Date(Date.now() - 45 * 60000)
+    },
+    {
+      id: "#2893",
+      address: "пр. Мира, 88",
+      restaurant: "Burger King",
+      time: "18 мин",
+      status: "completed",
+      earnings: 380,
+      timestamp: new Date(Date.now() - 85 * 60000)
+    },
+    {
+      id: "#2892",
+      address: "ул. Гагарина, 33",
+      restaurant: "KFC",
+      time: "32 мин",
+      status: "completed",
+      earnings: 450,
+      timestamp: new Date(Date.now() - 2 * 60 * 60000)
+    },
+    {
+      id: "#2891",
+      address: "ул. Советская, 125",
+      restaurant: "Додо Пицца",
+      time: "41 мин",
+      status: "late",
+      earnings: 520,
+      timestamp: new Date(Date.now() - 3 * 60 * 60000)
+    }
+  ],
+  
+  // Активность по часам
+  hourlyActivity: [3, 5, 8, 12, 10, 7, 4, 2, 0, 0, 0, 0],
+  
+  // Цели на сегодня
+  dailyGoals: [
+    { id: 1, title: "Выполнить 15 заказов", completed: 12, target: 15, reward: "+500₽" },
+    { id: 2, title: "Среднее время < 25 мин", completed: true, current: "24 мин", reward: "+300₽" },
+    { id: 3, title: "Рейтинг 4.9+", completed: false, current: "4.8", reward: "+200₽" },
+    { id: 4, title: "100% вовремя", completed: false, current: "92%", reward: "+400₽" }
+  ]
+};
+
+// Инициализация при загрузке
+document.addEventListener('DOMContentLoaded', () => {
+  initApp();
+  updateUI();
+  startRealTimeUpdates();
+});
+
+function initApp() {
+  // Установка данных пользователя
+  const userName = `${user.firstName}${user.lastName ? ' ' + user.lastName : ''}`;
+  document.getElementById('userName').textContent = userName;
+  document.getElementById('userAvatar').textContent = user.firstName.charAt(0).toUpperCase();
+  
+  // Расчет времени смены
+  updateShiftTimer();
+}
+
+function updateUI() {
+  // Обновление основной статистики
+  document.getElementById('totalEarnings').textContent = 
+    `${courierData.currentShift.earnings.toLocaleString('ru-RU')} ₽`;
+  
+  document.getElementById('avgTime').textContent = 
+    `${Math.round(courierData.statistics.averageDeliveryTime)} мин`;
+  
+  document.getElementById('completedOrders').textContent = 
+    courierData.currentShift.completedOrders;
+  
+  document.getElementById('rating').textContent = 
+    courierData.statistics.averageRating.toFixed(1);
+  
+  document.getElementById('deliveryCount').textContent = 
+    `${courierData.currentShift.completedOrders} доставок`;
+  
+  // Обновление прогресса смены
+  const shiftDuration = 8 * 60; // 8 часов в минутах
+  const elapsedMinutes = (Date.now() - courierData.currentShift.startTime) / 60000;
+  const progressPercent = Math.min(100, (elapsedMinutes / shiftDuration) * 100);
+  document.getElementById('shiftProgress').style.width = `${progressPercent}%`;
+  
+  // Обновление графика активности
+  renderActivityChart();
+  
+  // Обновление списка заказов
+  renderRecentOrders();
+  
+  // Обновление целей
+  renderDailyGoals();
+}
+
+function renderActivityChart() {
+  const chartContainer = document.getElementById('activityChart');
+  const labelsContainer = document.getElementById('chartLabels');
+  
+  chartContainer.innerHTML = '';
+  labelsContainer.innerHTML = '';
+  
+  const maxValue = Math.max(...courierData.hourlyActivity);
+  const hours = Array.from({length: 12}, (_, i) => i + 9); // 9:00 - 20:00
+  
+  hours.forEach((hour, index) => {
+    const value = courierData.hourlyActivity[index] || 0;
+    const height = maxValue > 0 ? (value / maxValue) * 100 : 0;
+    
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar';
+    bar.style.height = `${height}%`;
+    bar.title = `${value} заказов в ${hour}:00`;
+    chartContainer.appendChild(bar);
+    
+    const label = document.createElement('div');
+    label.textContent = `${hour}:00`;
+    labelsContainer.appendChild(label);
+  });
+}
+
+function renderRecentOrders() {
+  const container = document.getElementById('recentOrders');
+  container.innerHTML = '';
+  
+  courierData.recentOrders.forEach(order => {
+    const orderEl = document.createElement('div');
+    orderEl.className = `order-item ${order.status}`;
+    
+    const timeAgo = getTimeAgo(order.timestamp);
+    
+    orderEl.innerHTML = `
+      <div class="order-info">
+        <h4>${order.restaurant} • ${order.id}</h4>
+        <div class="time">${order.address} • ${timeAgo}</div>
+        <div style="font-size: 14px; color: #10B981; font-weight: 600; margin-top: 4px;">
+          +${order.earnings} ₽
+        </div>
+      </div>
+      <div class="order-status ${order.status}">
+        ${order.status === 'completed' ? 'Выполнен' : 'Опоздание'}
+      </div>
+    `;
+    
+    container.appendChild(orderEl);
+  });
+}
+
+function renderDailyGoals() {
+  const container = document.getElementById('dailyGoals');
+  container.innerHTML = '';
+  
+  courierData.dailyGoals.forEach(goal => {
+    const goalEl = document.createElement('div');
+    goalEl.className = 'order-item';
+    goalEl.style.background = 'white';
+    goalEl.style.border = '1px solid #E5E7EB';
+    
+    let progressHtml = '';
+    if (goal.completed === true) {
+      progressHtml = `<div style="color: #10B981; font-weight: 600;">✓ Достигнуто</div>`;
+    } else if (goal.completed === false && typeof goal.current === 'string') {
+      progressHtml = `<div style="color: #EF4444;">${goal.current}</div>`;
+    } else if (typeof goal.completed === 'number') {
+      const percent = Math.min(100, (goal.completed / goal.target) * 100);
+      progressHtml = `
+        <div style="font-size: 14px; margin-bottom: 4px;">${goal.completed} из ${goal.target}</div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: ${percent}%; background: #10B981;"></div>
+        </div>
+      `;
+    }
+    
+    goalEl.innerHTML = `
+      <div style="flex: 1;">
+        <h4 style="margin-bottom: 8px;">${goal.title}</h4>
+        ${progressHtml}
+      </div>
+      <div style="font-weight: 700; color: #F59E0B;">
+        ${goal.reward}
+      </div>
+    `;
+    
+    container.appendChild(goalEl);
+  });
+}
+
+function getTimeAgo(timestamp) {
+  const now = new Date();
+  const diff = now - timestamp;
+  
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 60) {
+    return `${minutes} мин назад`;
+  }
+  
+  const hours = Math.floor(minutes / 60);
+  return `${hours} ч назад`;
+}
+
+function updateShiftTimer() {
+  const startTime = courierData.currentShift.startTime;
+  const now = new Date();
+  const diff = now - startTime;
+  
+  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  
+  document.getElementById('currentShift').textContent = 
+    `Смена: ${hours}ч ${minutes}м`;
+}
+
+function startRealTimeUpdates() {
+  // Обновление таймера каждую минуту
+  setInterval(updateShiftTimer, 60000);
+  
+  // Симуляция получения новых заказов
+  setInterval(() => {
+    // Случайным образом добавляем "активность"
+    const currentHour = new Date().getHours() - 9;
+    if (currentHour >= 0 && currentHour < 12) {
+      courierData.hourlyActivity[currentHour]++;
+      renderActivityChart();
+    }
+  }, 300000); // Каждые 5 минут
+}
+
+// Функции управления доставками
+function startNewDelivery() {
+  // Симуляция получения нового заказа
+  const restaurants = ['KFC', 'Burger King', 'Додо Пицца', 'Суши Wok', 'Макдоналдс'];
+  const addresses = [
+    'ул. Ленина, 15',
+    'пр. Мира, 88',
+    'ул. Гагарина, 33',
+    'ул. Советская, 125',
+    'ул. Пушкина, 10'
+  ];
+  
+  const restaurant = restaurants[Math.floor(Math.random() * restaurants.length)];
+  const address = addresses[Math.floor(Math.random() * addresses.length)];
+  const earnings = 350 + Math.floor(Math.random() * 150);
+  const estimatedTime = 15 + Math.floor(Math.random() * 20);
+  
+  document.getElementById('deliveryInfo').innerHTML = `
+    <div style="margin-bottom: 20px;">
+      <h4 style="font-size: 18px; margin-bottom: 8px;">${restaurant}</h4>
+      <p style="color: #374151; margin-bottom: 4px;">${address}</p>
+      <p style="font-size: 14px; color: #6B7280;">Ориентировочное время: ${estimatedTime} мин</p>
+    </div>
+    
+    <div style="background: #F3F4F6; border-radius: 12px; padding: 16px;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+        <span>Расстояние:</span>
+        <span style="font-weight: 600;">${(Math.random() * 5 + 1).toFixed(1)} км</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+        <span>Награда:</span>
+        <span style="font-weight: 600; color: #10B981;">${earnings} ₽</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span>Приоритет:</span>
+        <span style="font-weight: 600; color: ${Math.random() > 0.5 ? '#F59E0B' : '#3B82F6'}">
+          ${Math.random() > 0.5 ? 'Высокий' : 'Стандартный'}
+        </span>
+      </div>
+    </div>
+  `;
+  
+  // Сохраняем информацию о заказе для принятия
+  window.currentDeliveryOffer = {
+    restaurant,
+    address,
+    earnings,
+    estimatedTime
+  };
+  
+  // Показываем модальное окно
+  document.getElementById('deliveryModal').classList.add('active');
+}
+
+function acceptDelivery() {
+  if (!window.currentDeliveryOffer) return;
+  
+  const delivery = window.currentDeliveryOffer;
+  
+  // Добавляем в активные доставки
+  courierData.currentShift.activeDelivery = {
+    ...delivery,
+    startTime: new Date(),
+    status: 'in_progress'
+  };
+  
+  // Обновляем статистику
+  courierData.currentShift.earnings += delivery.earnings;
+  
+  // Показываем уведомление
+  showNotification(`Вы приняли заказ из ${delivery.restaurant}`, 'success');
+  
+  // Закрываем модальное окно
+  closeDeliveryModal();
+  
+  // Обновляем UI
+  updateUI();
+  
+  // Запускаем таймер доставки
+  setTimeout(() => completeDelivery(delivery), delivery.estimatedTime * 60000);
+}
+
+function completeDelivery(delivery) {
+  // Обновляем статистику
+  courierData.currentShift.completedOrders++;
+  courierData.statistics.completedToday++;
+  
+  // Добавляем в историю
+  courierData.recentOrders.unshift({
+    id: `#${Math.floor(Math.random() * 9000 + 1000)}`,
+    address: delivery.address,
+    restaurant: delivery.restaurant,
+    time: `${delivery.estimatedTime} мин`,
+    status: 'completed',
+    earnings: delivery.earnings,
+    timestamp: new Date()
+  });
+  
+  // Ограничиваем историю
+  if (courierData.recentOrders.length > 10) {
+    courierData.recentOrders = courierData.recentOrders.slice(0, 10);
+  }
+  
+  // Обновляем активность
+  const currentHour = new Date().getHours() - 9;
+  if (currentHour >= 0 && currentHour < 12) {
+    courierData.hourlyActivity[currentHour]++;
+  }
+  
+  // Сбрасываем активную доставку
+  courierData.currentShift.activeDelivery = null;
+  
+  // Показываем уведомление
+  showNotification(`Доставка завершена! +${delivery.earnings}₽`, 'success');
+  
+  // Обновляем UI
+  updateUI();
+}
+
+function closeDeliveryModal() {
+  document.getElementById('deliveryModal').classList.remove('active');
+  window.currentDeliveryOffer = null;
+}
+
+function showAnalytics() {
+  const content = document.getElementById('analyticsContent');
+  
+  const weeklyEarnings = [12500, 11800, 13400, 14200, 15600, 14800, 16200];
+  const weeklyAvgTime = [28, 26, 25, 24, 23, 24, 24];
+  
+  content.innerHTML = `
+    <div style="margin-bottom: 24px;">
+      <h4 style="margin-bottom: 12px;">Заработок за неделю</h4>
+      <div style="display: flex; align-items: flex-end; height: 100px; gap: 8px; margin: 16px 0;">
+        ${weeklyEarnings.map(amount => {
+          const max = Math.max(...weeklyEarnings);
+          const height = (amount / max) * 80;
+          return `<div style="flex: 1; background: #3B82F6; height: ${height}px; border-radius: 4px;"></div>`;
+        }).join('')}
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #6B7280;">
+        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+      </div>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <h4 style="margin-bottom: 12px;">Среднее время доставки</h4>
+      <div style="background: #F3F4F6; border-radius: 12px; padding: 16px;">
+        <div style="font-size: 32px; font-weight: 700; color: #111827; margin-bottom: 8px;">
+          ${courierData.statistics.averageDeliveryTime} мин
+        </div>
+        <div style="color: #6B7280; font-size: 14px;">
+          -3 минуты к прошлой неделе
+        </div>
+      </div>
+    </div>
+    
+    <div>
+      <h4 style="margin-bottom: 12px;">Эффективность</h4>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+        <div style="background: #F3F4F6; border-radius: 12px; padding: 16px;">
+          <div style="font-size: 24px; font-weight: 700; color: #111827;">${courierData.statistics.onTimePercentage}%</div>
+          <div style="color: #6B7280; font-size: 14px;">Вовремя</div>
+        </div>
+        <div style="background: #F3F4F6; border-radius: 12px; padding: 16px;">
+          <div style="font-size: 24px; font-weight: 700; color: #111827;">${Math.round(courierData.statistics.totalEarnings / courierData.statistics.totalDeliveries)}₽</div>
+          <div style="color: #6B7280; font-size: 14px;">Средний чек</div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.getElementById('analyticsModal').classList.add('active');
+}
+
+function closeAnalyticsModal() {
+  document.getElementById('analyticsModal').classList.remove('active');
+}
+
+function endShift() {
+  if (confirm('Завершить смену и отправить отчет?')) {
+    const summary = {
+      earnings: courierData.currentShift.earnings,
+      orders: courierData.currentShift.completedOrders,
+      duration: Math.round((Date.now() - courierData.currentShift.startTime) / 3600000 * 10) / 10
+    };
+    
+    showNotification(
+      `Смена завершена! Заработано: ${summary.earnings}₽`,
+      `Выполнено ${summary.orders} заказов за ${summary.duration} ч`,
+      'success'
+    );
+    
+    // Сброс данных смены
+    courierData.currentShift = {
+      startTime: new Date(),
+      earnings: 0,
+      completedOrders: 0,
+      activeDelivery: null
+    };
+    
+    // Обновление общей статистики
+    courierData.statistics.totalDeliveries += summary.orders;
+    courierData.statistics.totalEarnings += summary.earnings;
+    
+    updateUI();
+  }
+}
+
+function showNotification(title, message, type = 'info') {
+  // Используем Telegram Web App для уведомлений
+  if (tg.showAlert) {
+    tg.showAlert(`${title}: ${message}`);
+  } else {
+    alert(`${title}: ${message}`);
+  }
+}
+</script>
+</body>
+</html>
